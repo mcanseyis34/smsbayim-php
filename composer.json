@@ -1,0 +1,40 @@
+{
+    "name": "smsbayim/smsbayim-php",
+    "description": "SMSBayim REST API v1 için resmi PHP istemcisi: SMS gönderimi, gönderim durumu, bakiye, OTP gönderme ve doğrulama.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "sms",
+        "toplu sms",
+        "otp",
+        "smsbayim",
+        "turkey"
+    ],
+    "homepage": "https://smsbayim.net/api-dokumantasyonu",
+    "authors": [
+        {
+            "name": "SMSBayim",
+            "email": "info@smsbayim.net",
+            "homepage": "https://smsbayim.net"
+        }
+    ],
+    "support": {
+        "email": "info@smsbayim.net",
+        "docs": "https://smsbayim.net/api-dokumantasyonu"
+    },
+    "require": {
+        "php": ">=7.4",
+        "ext-json": "*"
+    },
+    "suggest": {
+        "ext-curl": "Varsayılan HTTP taşıyıcısı (CurlTransport) için gerekir; kendi TransportInterface uygulamanızı verebilirsiniz."
+    },
+    "autoload": {
+        "psr-4": {
+            "SMSBayim\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "php tests/ClientTest.php"
+    }
+}
