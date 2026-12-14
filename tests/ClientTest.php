@@ -49,13 +49,13 @@ $t = new FakeTransport();
 $c = new Client('sk_test_abc', ['transport' => $t]);
 
 $t->next[] = new Response(202, [], '{"id":"msg_01ABC","status":"queued","reference":null,"encoding":"turkish","parts":1,"recipients":1,"rejected":[],"cost":{"sms":1}}');
-$r = $c->sendSms(['to' => ['05321234567'], 'message' => 'Merhaba Ömer', 'type' => 'informational'], 'fatura-1042');
+$r = $c->sendSms(['to' => ['05001234567'], 'message' => 'Merhaba Ömer', 'type' => 'informational'], 'fatura-1042');
 $call = $t->calls[0];
 $check('sendSms: POST /api/v1/sms, Bearer anahtar, JSON gövde ve Idempotency-Key', $call['method'] === 'POST'
     && $call['url'] === 'https://smsbayim.net/api/v1/sms'
     && $call['headers']['Authorization'] === 'Bearer sk_test_abc'
     && $call['headers']['Idempotency-Key'] === 'fatura-1042'
-    && json_decode((string) $call['body'], true) === ['to' => ['05321234567'], 'message' => 'Merhaba Ömer', 'type' => 'informational']
+    && json_decode((string) $call['body'], true) === ['to' => ['05001234567'], 'message' => 'Merhaba Ömer', 'type' => 'informational']
     && strpos((string) $call['body'], 'Ömer') !== false, json_encode($call));
 $check('sendSms: yanıt gövdesi API\'deki alan adlarıyla döner', $r['id'] === 'msg_01ABC' && $r['cost']['sms'] === 1);
 
@@ -69,7 +69,7 @@ $check('getSms: GET /sms/{id}', $t->calls[2]['url'] === 'https://smsbayim.net/ap
 $check('getSms: geçersiz kimlik istek atmadan reddedilir (yol enjeksiyonu yok)', $throws(static fn () => $c->getSms('../balance')) instanceof SMSBayimException && count($t->calls) === 3);
 
 $t->next[] = new Response(202, [], '{"verification_id":"otp_9","expires_at":"2026-12-13T10:03:00+03:00"}');
-$c->sendOtp(['to' => '05321234567'], 'giris-77');
+$c->sendOtp(['to' => '05001234567'], 'giris-77');
 $t->next[] = new Response(200, [], '{"verified":false,"reason":"invalid_code","attempts_left":4}');
 $v = $c->verifyOtp('otp_9', '123456');
 $check('OTP: POST /otp ve /otp/verify gövdeleri', $t->calls[3]['url'] === 'https://smsbayim.net/api/v1/otp'
@@ -77,7 +77,7 @@ $check('OTP: POST /otp ve /otp/verify gövdeleri', $t->calls[3]['url'] === 'http
     && $v['verified'] === false && $v['reason'] === 'invalid_code');
 
 $t->next[] = new Response(402, [], '{"error":{"code":"insufficient_balance","message":"Yetersiz bakiye."}}');
-$e = $throws(static fn () => $c->sendSms(['to' => ['05321234567'], 'message' => 'x']));
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'x']));
 $check('Hata yanıtı ApiException: kod, mesaj, durum, kesin ret', $e instanceof ApiException && $e->getErrorCode() === 'insufficient_balance'
     && $e->getStatus() === 402 && $e->getMessage() === 'Yetersiz bakiye.' && $e->isDefinitive());
 
@@ -96,8 +96,8 @@ $check('JSON olmayan hata gövdesi: http_502 kodu', $e instanceof ApiException &
 $before = count($t->calls);
 $t->next[] = new ConnectionException('zaman aşımı');
 $t->next[] = new Response(202, [], '{"id":"msg_01ABC","status":"queued"}');
-$e = $throws(static fn () => $c->sendSms(['to' => ['05321234567'], 'message' => 'x'], 'k-1'));
-$c->sendSms(['to' => ['05321234567'], 'message' => 'x'], 'k-1');
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'x'], 'k-1'));
+$c->sendSms(['to' => ['05001234567'], 'message' => 'x'], 'k-1');
 $check('Bağlantı hatası otomatik yeniden denenmez; çağıran aynı anahtarla tekrarlar', $e instanceof ConnectionException
     && count($t->calls) === $before + 2 && $t->calls[$before]['headers']['Idempotency-Key'] === $t->calls[$before + 1]['headers']['Idempotency-Key']);
 

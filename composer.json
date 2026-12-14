@@ -20,6 +20,8 @@
     ],
     "support": {
         "email": "info@smsbayim.net",
+        "issues": "https://github.com/mcanseyis34/smsbayim-php/issues",
+        "source": "https://github.com/mcanseyis34/smsbayim-php",
         "docs": "https://smsbayim.net/api-dokumantasyonu"
     },
     "require": {

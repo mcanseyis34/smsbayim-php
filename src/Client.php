@@ -14,7 +14,7 @@ use SMSBayim\Http\TransportInterface;
  * yanıt gövdesi dizi olarak döner. Otomatik yeniden deneme yapmaz; yeniden denemek isteyen aynı Idempotency-Key'i verir.
  *
  *   $sms = new \SMSBayim\Client('sk_live_...');
- *   $r = $sms->sendSms(['to' => ['05321234567'], 'message' => 'Merhaba'], 'fatura-1042-hatirlatma');
+ *   $r = $sms->sendSms(['to' => ['05001234567'], 'message' => 'Merhaba'], 'fatura-1042-hatirlatma');
  */
 final class Client
 {

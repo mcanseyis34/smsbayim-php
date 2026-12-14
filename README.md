@@ -2,7 +2,7 @@
 
 SMSBayim REST API v1 için resmi PHP istemcisi. PHP 7.4+ ile çalışır, `ext-json` dışında bağımlılığı yoktur. Varsayılan HTTP taşıyıcısı `ext-curl` kullanır.
 
-> Durum: 0.1.0 taslak. Packagist'te henüz yayımlanmadı (bkz. "Yayın").
+> Durum: 0.1.0, ilk sürüm. Sürümler [Semantic Versioning](https://semver.org/lang/tr/) ile numaralanır; değişiklikler `CHANGELOG.md` dosyasında.
 
 ## Kurulum
 
@@ -17,7 +17,7 @@ $sms = new \SMSBayim\Client(getenv('SMSBAYIM_API_KEY'));
 
 // Gönderim: aynı Idempotency-Key ile tekrar edilen istek ikinci SMS göndermez.
 $r = $sms->sendSms([
-    'to'      => ['05321234567'],
+    'to'      => ['05001234567'],
     'message' => 'Faturanızın son ödeme tarihi yarın.',
     'sender'  => 'MARKAM',         // boşsa hesabın varsayılan başlığı
     'type'    => 'informational',  // informational | commercial | order
@@ -28,7 +28,7 @@ $durum = $sms->getSms($r['id']);
 $bakiye = $sms->getBalance()['sms'];
 
 // OTP: kodu SMSBayim üretir ve saklar.
-$otp = $sms->sendOtp(['to' => '05321234567'], 'giris-' . $userId);
+$otp = $sms->sendOtp(['to' => '05001234567'], 'giris-' . $userId);
 $sonuc = $sms->verifyOtp($otp['verification_id'], $_POST['kod']);
 if ($sonuc['verified']) { /* giriş */ }
 ```
@@ -55,12 +55,7 @@ SDK kendiliğinden yeniden deneme yapmaz. Bu karar bilinçlidir: hangi işin yen
 
 ## Platformlar
 
-Platform eklentileri bu paketin üzerine ince birer katman olarak kurulur. API çağrısı, hata ve idempotency mantığı tek yerde kalır.
-
-- **Laravel:** servis sağlayıcı `Client`'ı `config('services.smsbayim.key')` ile singleton bağlar. Bildirim kanalı (`toSmsbayim()`) `sendSms` çağırır. Idempotency-Key olarak bildirim kimliği kullanılır.
-- **WHMCS:** `modules/notifications/smsbayim` ve `includes/hooks` (InvoiceCreated, InvoicePaid, TicketReply). Composer kullanılmayan kurulumlar için paket `vendor/` ile birlikte ZIP olarak dağıtılır. Anahtar, `ServiceKey` yerine modül ayarında şifreli alanda tutulur.
-- **WiseCP:** SMS modülü sınıfı (`modules/Addons/...`), gönderimde `Client::sendSms`. WiseCP'nin kendi HTTP katmanı varsa `TransportInterface` ile sarılır.
-- **OpenCart (3.x/4.x):** `extension/smsbayim` olay dinleyicileri (`catalog/model/checkout/order/addHistory/after`). Idempotency-Key `oc-{site}-{order_id}-{status}` biçimindedir (WooCommerce eklentisindeki gibi).
+Platform eklentileri bu paketin üzerine ince bir katman olarak kurulabilir; API çağrısı, hata ve idempotency mantığı tek yerde kalır. Resmi WooCommerce eklentisi için: https://smsbayim.net/api-dokumantasyonu
 
 ## Test
 
