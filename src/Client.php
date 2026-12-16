@@ -18,7 +18,7 @@ use SMSBayim\Http\TransportInterface;
  */
 final class Client
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.1.1';
     public const DEFAULT_BASE_URL = 'https://smsbayim.net/api/v1';
 
     /** @var string */
