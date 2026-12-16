@@ -52,9 +52,15 @@ final class ApiException extends SMSBayimException
         return $this->retryAfter;
     }
 
-    /** 4xx: istek kesin reddedildi, aynı istekle yeniden denemek sonuç değiştirmez (429 hariç). */
+    /**
+     * 4xx: istek kesin reddedildi, aynı istekle yeniden denemek sonuç değiştirmez.
+     * Hariç: 429 (bekleyip tekrar) ve 409 idempotency_in_progress (ilk istek sürüyor; aynı anahtarla tekrar sonucu döndürür).
+     */
     public function isDefinitive(): bool
     {
-        return $this->status >= 400 && $this->status < 500 && $this->status !== 429;
+        if ($this->status === 429 || $this->errorCode === 'idempotency_in_progress') {
+            return false;
+        }
+        return $this->status >= 400 && $this->status < 500;
     }
 }

@@ -89,6 +89,13 @@ $t->next[] = new Response(429, ['Retry-After' => '30'], '{"error":{"code":"rate_
 $e = $throws(static fn () => $c->getBalance());
 $check('429: Retry-After okunur, kesin ret sayılmaz', $e instanceof ApiException && $e->getRetryAfter() === 30 && !$e->isDefinitive());
 
+$t->next[] = new Response(409, [], '{"error":{"code":"idempotency_in_progress","message":"Aynı Idempotency-Key ile gönderilen istek hâlâ işleniyor."}}');
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'x'], 'k-0'));
+$check('409 idempotency_in_progress kesin ret sayılmaz (aynı anahtarla tekrar)', $e instanceof ApiException && $e->getStatus() === 409 && !$e->isDefinitive());
+$t->next[] = new Response(409, [], '{"error":{"code":"idempotency_conflict","message":"Anahtar farklı içerikle kullanılmış."}}');
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'y'], 'k-0'));
+$check('409 idempotency_conflict kesin ret', $e instanceof ApiException && $e->isDefinitive());
+
 $t->next[] = new Response(502, [], '<html>Bad gateway</html>');
 $e = $throws(static fn () => $c->getBalance());
 $check('JSON olmayan hata gövdesi: http_502 kodu', $e instanceof ApiException && $e->getErrorCode() === 'http_502');
