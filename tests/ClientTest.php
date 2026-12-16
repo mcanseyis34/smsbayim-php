@@ -89,6 +89,21 @@ $t->next[] = new Response(429, ['Retry-After' => '30'], '{"error":{"code":"rate_
 $e = $throws(static fn () => $c->getBalance());
 $check('429: Retry-After okunur, kesin ret sayılmaz', $e instanceof ApiException && $e->getRetryAfter() === 30 && !$e->isDefinitive());
 
+$t->next[] = new Response(409, [], '{"error":{"code":"idempotency_in_progress","message":"Aynı Idempotency-Key ile gönderilen istek hâlâ işleniyor."}}');
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'x'], 'k-0'));
+$check('409 idempotency_in_progress kesin ret sayılmaz (aynı anahtarla tekrar)', $e instanceof ApiException && $e->getStatus() === 409 && !$e->isDefinitive());
+$t->next[] = new Response(409, [], '{"error":{"code":"idempotency_conflict","message":"Anahtar farklı içerikle kullanılmış."}}');
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'y'], 'k-0'));
+$check('409 idempotency_conflict kesin ret', $e instanceof ApiException && $e->isDefinitive());
+$before = count($t->calls);
+$t->next[] = new Response(409, [], '{"error":{"code":"idempotency_in_progress","message":"İstek hâlâ işleniyor."}}');
+$t->next[] = new Response(202, [], '{"id":"msg_01ABC","status":"queued"}');
+$e = $throws(static fn () => $c->sendSms(['to' => ['05001234567'], 'message' => 'x'], 'k-2'));
+$r = $c->sendSms(['to' => ['05001234567'], 'message' => 'x'], 'k-2');
+$check('409 idempotency_in_progress sonrası aynı anahtar ve gövdeyle tekrar ilk sonucu alır', $e instanceof ApiException && !$e->isDefinitive()
+    && $r['id'] === 'msg_01ABC' && $t->calls[$before]['headers']['Idempotency-Key'] === 'k-2' && $t->calls[$before + 1]['headers']['Idempotency-Key'] === 'k-2'
+    && $t->calls[$before]['body'] === $t->calls[$before + 1]['body']);
+
 $t->next[] = new Response(502, [], '<html>Bad gateway</html>');
 $e = $throws(static fn () => $c->getBalance());
 $check('JSON olmayan hata gövdesi: http_502 kodu', $e instanceof ApiException && $e->getErrorCode() === 'http_502');

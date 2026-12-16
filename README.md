@@ -39,7 +39,7 @@ Yanıtlar API'nin JSON gövdesiyle aynı dizilerdir. Alan adları ve kodlar içi
 
 | İstisna | Ne zaman | Ne yapmalı |
 |---|---|---|
-| `ApiException` | API `{"error": {...}}` döndü | `getErrorCode()` ile karar verin. `isDefinitive()` true ise aynı istek tekrar edilmez (ör. `insufficient_balance`, `sender_not_allowed`). `rate_limited` için `getRetryAfter()` saniye bekleyin. |
+| `ApiException` | API `{"error": {...}}` döndü | `getErrorCode()` ile karar verin. `isDefinitive()` true ise aynı istek tekrar edilmez (ör. `insufficient_balance`, `sender_not_allowed`). `rate_limited` için `getRetryAfter()` saniye bekleyin. `idempotency_in_progress` (409) kesin ret değildir: ilk istek sürüyordur, kısa süre sonra **aynı** Idempotency-Key ile tekrar edin. |
 | `ConnectionException` | Yanıt alınamadı | SMS gitmiş olabilir. Yeniden denerken **aynı** Idempotency-Key'i verin. |
 | `SMSBayimException` | Tümünün tabanı; ayrıca yerel doğrulama (boş anahtar, HTTP adres, geçersiz kimlik) | — |
 
