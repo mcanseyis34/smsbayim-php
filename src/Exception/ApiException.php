@@ -6,7 +6,8 @@ namespace SMSBayim\Exception;
 
 /**
  * API'nin {"error": {"code", "message", "fields"?}} yanıtı. Kod listesi API dokümantasyonundadır
- * (ör. validation_failed, unauthorized, insufficient_balance, sender_not_allowed, idempotency_conflict, rate_limited).
+ * (ör. validation_failed, invalid_api_key, operation_not_allowed, insufficient_balance, sender_not_allowed,
+ * not_cancellable, idempotency_conflict, rate_limited).
  */
 final class ApiException extends SMSBayimException
 {

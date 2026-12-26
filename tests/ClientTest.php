@@ -1,5 +1,5 @@
 <?php
-// SDK testi: sahte taşıyıcı ile; ağa çıkmaz, SMS göndermez. Çalıştırma: php sdk/php/tests/ClientTest.php
+// SDK testi: sahte taşıyıcı ile; ağa çıkmaz, SMS göndermez. Çalıştırma: php tests/ClientTest.php
 declare(strict_types=1);
 
 spl_autoload_register(static function (string $class): void {
@@ -121,6 +121,41 @@ $check('Yerel test sunucusu HTTP olabilir', $throws(static fn () => new Client('
 $check('Boş anahtar reddedilir', $throws(static fn () => new Client('  ')) instanceof SMSBayimException);
 $check('Uzun Idempotency-Key istek atmadan reddedilir', $throws(static fn () => $c->sendSms(['to' => ['1'], 'message' => 'x'], str_repeat('a', 101))) instanceof SMSBayimException);
 $check('sk_test_ anahtarı tanınır', $c->isTestKey() && !(new Client('sk_live_x', ['transport' => $t]))->isTestKey());
+
+// GET /sms, POST /sms/{id}/cancel, GET /senders
+$last = static function () use ($t): array {
+    return $t->calls[count($t->calls) - 1];
+};
+$t->next[] = new Response(200, [], '{"data":[{"id":"msg_02","status":"scheduled","cost":{"sms":1}}],"next":"msg_02"}');
+$r = $c->listSms();
+$check('listSms: süzgeçsiz GET /sms, gövde yok', $last()['method'] === 'GET' && $last()['url'] === 'https://smsbayim.net/api/v1/sms' && $last()['body'] === null
+    && $r['data'][0]['id'] === 'msg_02' && $r['next'] === 'msg_02');
+$c->listSms(['limit' => 50, 'status' => 'scheduled', 'before' => $r['next']]);
+$check('listSms: limit, status ve before sorguya yazılır', $last()['url'] === 'https://smsbayim.net/api/v1/sms?limit=50&status=scheduled&before=msg_02', $last()['url']);
+$c->listSms(['before' => null, 'limit' => 100]);
+$check('listSms: before null ise ilk sayfa istenir', $last()['url'] === 'https://smsbayim.net/api/v1/sms?limit=100', $last()['url']);
+$before = count($t->calls);
+$bad = [['limit' => 0], ['limit' => 101], ['limit' => '20'], ['status' => 'sent'], ['before' => 'x'], ['before' => "msg_02\n"], ['befor' => 'msg_02'], ['before' => ['msg_02']]];
+$rejected = array_filter($bad, static fn ($f) => $throws(static fn () => $c->listSms($f)) instanceof SMSBayimException);
+$check('listSms: hatalı ve bilinmeyen süzgeç istek atmadan reddedilir', count($rejected) === count($bad) && count($t->calls) === $before, json_encode(array_diff_key($bad, $rejected)));
+
+$t->next[] = new Response(200, [], '{"id":"msg_02","status":"cancelled","cost":{"sms":1}}');
+$r = $c->cancelSms('msg_02');
+$check('cancelSms: gövdesiz POST /sms/{id}/cancel', $last()['method'] === 'POST' && $last()['url'] === 'https://smsbayim.net/api/v1/sms/msg_02/cancel'
+    && $last()['body'] === null && $last()['headers']['Content-Length'] === '0' && !isset($last()['headers']['Idempotency-Key']) && $r['status'] === 'cancelled');
+$before = count($t->calls);
+$check('cancelSms: geçersiz kimlik istek atmadan reddedilir', $throws(static fn () => $c->cancelSms('msg_02/../../balance')) instanceof SMSBayimException && count($t->calls) === $before);
+$t->next[] = new Response(409, [], '{"error":{"code":"not_cancellable","message":"Yalnızca zamanı gelmemiş planlı gönderim iptal edilebilir."}}');
+$e = $throws(static fn () => $c->cancelSms('msg_02'));
+$check('cancelSms: 409 not_cancellable kesin ret', $e instanceof ApiException && $e->getErrorCode() === 'not_cancellable' && $e->getStatus() === 409 && $e->isDefinitive());
+
+$t->next[] = new Response(200, [], '{"data":[{"name":"MARKANIZ"}]}');
+$check('getSenders: GET /senders', $c->getSenders() === ['data' => [['name' => 'MARKANIZ']]] && $last()['method'] === 'GET' && $last()['url'] === 'https://smsbayim.net/api/v1/senders');
+$t->next[] = new Response(403, [], '{"error":{"code":"operation_not_allowed","message":"Bu API anahtarının yetkisi bu işleme izin vermiyor."}}');
+$e = $throws(static fn () => $c->getSenders());
+$check('Yetkisi olmayan anahtar: 403 operation_not_allowed, kesin ret', $e instanceof ApiException && $e->getErrorCode() === 'operation_not_allowed' && $e->isDefinitive());
+$check('User-Agent sürümü CHANGELOG\'un ilk sürümüyle aynı', strpos($last()['headers']['User-Agent'], 'smsbayim-php/' . Client::VERSION . ' ') === 0
+    && preg_match('/^## (\S+)/m', (string) file_get_contents(__DIR__ . '/../CHANGELOG.md'), $m) === 1 && $m[1] === Client::VERSION);
 
 $fail = count(array_filter($results, static fn ($r) => !$r));
 echo "\n" . (count($results) - $fail) . '/' . count($results) . " başarılı\n";
