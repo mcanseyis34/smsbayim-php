@@ -2,7 +2,7 @@
 
 SMSBayim REST API v1 için resmi PHP istemcisi. PHP 7.4+ ile çalışır, `ext-json` dışında bağımlılığı yoktur. Varsayılan HTTP taşıyıcısı `ext-curl` kullanır.
 
-> Durum: 0.2.0. Sürümler [Semantic Versioning](https://semver.org/lang/tr/) ile numaralanır; değişiklikler `CHANGELOG.md` dosyasında.
+> Durum: 0.2.0. Sürümler [Semantic Versioning](https://semver.org/lang/tr/) ile numaralanır; değişiklikler [CHANGELOG](https://github.com/mcanseyis34/smsbayim-php/blob/main/CHANGELOG.md) dosyasında.
 
 ## Kurulum
 
