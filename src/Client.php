@@ -18,8 +18,10 @@ use SMSBayim\Http\TransportInterface;
  */
 final class Client
 {
-    public const VERSION = '0.1.1';
+    public const VERSION = '0.2.0';
     public const DEFAULT_BASE_URL = 'https://smsbayim.net/api/v1';
+    /** listSms() status süzgecinin ve yanıtlardaki status alanının değerleri. */
+    public const SMS_STATUSES = ['scheduled', 'queued', 'sending', 'completed', 'failed', 'cancelled'];
 
     /** @var string */
     private $apiKey;
@@ -68,10 +70,50 @@ final class Client
     /** GET /sms/{id} — gönderim ve alıcı durumları. */
     public function getSms(string $id): array
     {
-        if (!preg_match('/^msg_[0-9A-Z]+$/', $id)) {
-            throw new SMSBayimException('Geçersiz gönderim kimliği: ' . $id);
+        return $this->request('GET', '/sms/' . self::messageId($id));
+    }
+
+    /**
+     * GET /sms — hesabın gönderimleri, yeniden eskiye. Mesaj metni ve alıcı numarası dönmez.
+     * Sonraki sayfa: yanıttaki next değeri before olarak verilir; son sayfada next null'dır.
+     * @param array{limit?: int, before?: string|null, status?: string} $filters limit 1-100 (varsayılan 20)
+     * @return array<string, mixed> data (gönderim özetleri), next
+     */
+    public function listSms(array $filters = []): array
+    {
+        // Yazım hatası sessizce yok sayılmasın: "befor" ile sayfalama hep aynı sayfayı döndürürdü.
+        $unknown = array_diff(array_keys($filters), ['limit', 'before', 'status']);
+        if ($unknown) {
+            throw new SMSBayimException('Bilinmeyen süzgeç: ' . implode(', ', $unknown));
         }
-        return $this->request('GET', '/sms/' . $id);
+        if (isset($filters['limit']) && (!is_int($filters['limit']) || $filters['limit'] < 1 || $filters['limit'] > 100)) {
+            throw new SMSBayimException('limit 1 ile 100 arasında tam sayı olmalı.');
+        }
+        if (isset($filters['before'])) {
+            self::messageId($filters['before']);
+        }
+        if (isset($filters['status']) && !in_array($filters['status'], self::SMS_STATUSES, true)) {
+            throw new SMSBayimException('status şunlardan biri olmalı: ' . implode(', ', self::SMS_STATUSES));
+        }
+        $query = http_build_query($filters, '', '&');
+        return $this->request('GET', '/sms' . ($query === '' ? '' : '?' . $query));
+    }
+
+    /**
+     * POST /sms/{id}/cancel — zamanı gelmemiş planlı gönderimi durdurur, düşülen kredi iade edilir.
+     * Gönderim başlamış ya da bitmişse ApiException: 409 not_cancellable. Yanıt alınamazsa (ConnectionException)
+     * aynı çağrı güvenle tekrarlanır: iptal edilmiş gönderim aynı yanıtı döner, ikinci iade olmaz.
+     * @return array<string, mixed> gönderim özeti, status: cancelled
+     */
+    public function cancelSms(string $id): array
+    {
+        return $this->request('POST', '/sms/' . self::messageId($id) . '/cancel');
+    }
+
+    /** GET /senders — sendSms() içinde sender olarak kullanılabilecek onaylı başlıklar: {"data": [{"name": string}]} */
+    public function getSenders(): array
+    {
+        return $this->request('GET', '/senders');
     }
 
     /** GET /balance — {"sms": int} */
@@ -99,6 +141,15 @@ final class Client
         return $this->request('POST', '/otp/verify', ['verification_id' => $verificationId, 'code' => $code]);
     }
 
+    /** @param mixed $id */
+    private static function messageId($id): string
+    {
+        if (!is_string($id) || !preg_match('/^msg_[0-9A-Z]+$/D', $id)) {
+            throw new SMSBayimException('Geçersiz gönderim kimliği: ' . (is_string($id) ? $id : gettype($id)));
+        }
+        return $id;
+    }
+
     /**
      * @param array<string, mixed>|null $body
      * @return array<string, mixed>
@@ -117,6 +168,8 @@ final class Client
                 throw new SMSBayimException('İstek gövdesi JSON\'a çevrilemedi: ' . json_last_error_msg());
             }
             $headers['Content-Type'] = 'application/json; charset=utf-8';
+        } elseif ($method === 'POST') {
+            $headers['Content-Length'] = '0'; // gövdesiz POST'u bazı vekil sunucular uzunluk olmadan 411 ile reddeder
         }
         if ($idempotencyKey !== null && $idempotencyKey !== '') {
             if (strlen($idempotencyKey) > 100) {

@@ -1,6 +1,6 @@
 {
     "name": "smsbayim/smsbayim-php",
-    "description": "SMSBayim REST API v1 için resmi PHP istemcisi: SMS gönderimi, gönderim durumu, bakiye, OTP gönderme ve doğrulama.",
+    "description": "SMSBayim REST API v1 için resmi PHP istemcisi: SMS gönderimi, planlı gönderim iptali, gönderim listesi ve durumu, onaylı başlıklar, bakiye, OTP gönderme ve doğrulama.",
     "type": "library",
     "license": "MIT",
     "keywords": [
