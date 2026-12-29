@@ -2,7 +2,7 @@
 
 Sürümler [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar. Sürüm numarası git etiketinden (`v0.1.0`) okunur; `composer.json` içinde `version` alanı yoktur.
 
-## 0.2.0 – yayımlanmadı
+## 0.2.0 – 2026-12-30
 
 - Yeni: `listSms()` (`GET /sms`; `limit`, `before`, `status` süzgeçleri), `cancelSms()` (`POST /sms/{id}/cancel`), `getSenders()` (`GET /senders`) ve `Client::SMS_STATUSES`.
 - Gövdesiz `POST` isteği `Content-Length: 0` başlığıyla gider.
